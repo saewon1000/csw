@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>급여 기록</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">₩</div>
+    <div>
+      <p class="eyebrow">PERSONAL FINANCE</p>
+      <h1>급여 기록</h1>
+    </div>
+    <a class="button button-quiet" href="/api/export.csv">CSV 내보내기</a>
+    <a class="button button-quiet" href="/api/backup.db">DB 백업</a>
+  </header>
+
+  <main>
+    <section class="summary-grid" aria-label="요약">
+      <article class="summary-card">
+        <p>최근 급여월</p>
+        <strong id="latest-period">-</strong>
+        <span id="latest-total" class="summary-note">기록이 없습니다</span>
+      </article>
+      <article class="summary-card">
+        <p>올해 기록 합계</p>
+        <strong id="year-total">-</strong>
+        <span class="summary-note">지급은 양수, 공제는 음수로 합산</span>
+      </article>
+      <article class="summary-card">
+        <p>현재 연봉</p>
+        <strong id="current-salary">-</strong>
+        <span id="current-salary-date" class="summary-note">연봉 이력을 등록하세요</span>
+      </article>
+      <article class="summary-card">
+        <p>직전 인상률</p>
+        <strong id="latest-raise">-</strong>
+        <span class="summary-note">직전 연봉 기록 대비</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">IMPORT</p>
+          <h2>급여명세서 가져오기</h2>
+        </div>
+        <span class="privacy-chip">이 PC에만 저장</span>
+      </div>
+      <p class="section-help">Outlook에서 저장한 HTML 첨부파일을 선택하세요. 본문 제목에서 급여월과 급여·상여 유형을 자동 인식합니다. 세금·보험 등 알려진 공제 항목은 음수로 표시하며, 저장 전 항목과 부호를 확인·수정할 수 있습니다.</p>
+      <div class="import-form">
+        <label class="field file-field">
+          <span>첨부파일 (.htm / .html)</span>
+          <input id="import-file" type="file" accept=".htm,.html,text/html">
+        </label>
+        <button id="preview-button" class="button button-primary" type="button">미리보기</button>
+      </div>
+      <div id="import-message" class="message" role="status" aria-live="polite"></div>
+      <div id="preview-panel" class="preview-panel" hidden>
+        <div class="preview-heading">
+          <div>
+            <h3>저장할 항목</h3>
+            <p id="preview-metadata"></p>
+            <p id="preview-filename" class="muted"></p>
+          </div>
+          <button id="add-item-button" class="button button-quiet" type="button">항목 추가</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목명</th><th class="amount-cell">금액 (원)</th><th class="action-cell">삭제</th></tr></thead>
+            <tbody id="preview-items"></tbody>
+          </table>
+        </div>
+        <details id="unparsed-details" class="unparsed" hidden>
+          <summary>자동 인식하지 못한 표 행 확인</summary>
+          <p class="muted">이 내용은 저장되지 않습니다. 필요한 항목은 위에서 직접 추가해 주세요.</p>
+          <div id="unparsed-rows"></div>
+        </details>
+        <div class="preview-actions">
+          <span id="preview-count" class="muted"></span>
+          <button id="save-import-button" class="button button-primary" type="button">확인 후 저장</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ONE-TIME MIGRATION</p>
+          <h2>기존 연도별 엑셀 이관</h2>
+        </div>
+      </div>
+      <p class="section-help">기존 .xlsm 파일의 ‘정리’ 시트에서 월별 지급·공제 항목과 연봉 이력을 읽습니다. 겹치는 연도는 중복 검사하며, 파일 원본은 저장하지 않습니다.</p>
+      <div class="import-form legacy-form">
+        <label class="field file-field">
+          <span>기존 매크로 엑셀 (.xlsm, 여러 파일 선택 가능)</span>
+          <input id="legacy-files" type="file" accept=".xlsm" multiple>
+        </label>
+        <button id="legacy-preview-button" class="button button-primary" type="button">파일 분석</button>
+      </div>
+      <div id="legacy-message" class="message" role="status" aria-live="polite"></div>
+      <div id="legacy-preview" class="preview-panel" hidden>
+        <div id="legacy-summary" class="legacy-summary"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>급여월</th><th>항목 수</th><th class="amount-cell">월 합계 (공제 차감)</th><th>파일</th></tr></thead>
+            <tbody id="legacy-months"></tbody>
+          </table>
+        </div>
+        <div id="legacy-compensation" class="legacy-compensation"></div>
+        <div id="legacy-overlaps" class="legacy-overlaps"></div>
+        <div class="preview-actions">
+          <span id="legacy-conflicts" class="muted"></span>
+          <button id="legacy-import-button" class="button button-primary" type="button">이관 실행</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">HISTORY</p>
+            <h2>월별 급여</h2>
+          </div>
+        </div>
+        <div id="monthly-chart" class="chart" aria-label="월별 급여 기록 합계 추이"></div>
+        <div id="imports-list" class="record-list empty-state">아직 등록된 급여가 없습니다.</div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">COMPENSATION</p>
+            <h2>연봉 변경 이력</h2>
+          </div>
+        </div>
+        <form id="compensation-form" class="compensation-form">
+          <label class="field">
+            <span>적용일</span>
+            <input id="effective-date" type="date" required>
+          </label>
+          <label class="field">
+            <span>연봉 (원)</span>
+            <input id="annual-salary" type="number" min="1" step="1" inputmode="numeric" required>
+          </label>
+          <label class="field">
+            <span>메모 (선택)</span>
+            <input id="compensation-description" type="text" maxlength="120" placeholder="예: 연봉 조정">
+          </label>
+          <button class="button button-primary" type="submit">연봉 이력 추가</button>
+        </form>
+        <div id="compensation-list" class="record-list empty-state">아직 등록된 연봉 이력이 없습니다.</div>
+      </section>
+    </div>
+    <p class="footnote">원본 HTML 및 엑셀 파일은 저장하지 않습니다. 앱은 127.0.0.1에서만 동작하며, 실제 저장 경로는 실행 창에 표시됩니다.</p>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
